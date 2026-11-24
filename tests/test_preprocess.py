@@ -32,6 +32,14 @@ class TestPreprocess(unittest.TestCase):
         self.assertNotIn("s1", set(df["game_id"]))
         self.assertEqual(report["bitmeyen oyun satırı"], 4)
 
+    def test_mixed_split_puts_humans_everywhere_without_splitting_games(self):
+        parts = pp.split(self.table, mixed=True)
+        self.assertEqual(sum(len(p) for p in parts.values()), len(self.table))
+        for p in parts.values():
+            self.assertGreater((p["source"] == "human").sum(), 0)
+        games = [set(p["game_id"]) for p in parts.values()]
+        self.assertFalse(games[0] & games[1] or games[0] & games[2] or games[1] & games[2])
+
     def test_no_leak_in_features(self):
         for full in (False, True):
             self.assertFalse(set(pp.features_of(full)) & set(LEAKY_COLS))

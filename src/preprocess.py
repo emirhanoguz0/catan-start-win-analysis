@@ -68,8 +68,13 @@ def make_table(df):
     return table
 
 
-def split(table, test=0.15, val=0.15, seed=42):
-    """Simülasyon oyun bazında eğitim/doğrulama/test; insan verisi ayrı dış test. Aynı oyunun 4 oyuncusu ayrılmaz."""
+def split(table, test=0.15, val=0.15, seed=42, mixed=False):
+    """Simülasyon oyun bazında eğitim/doğrulama/test; insan verisi ayrı dış test. Aynı oyunun 4 oyuncusu ayrılmaz.
+    mixed=True: bot ve insan oyunları tek veri seti; ikisi de oyun bazında aynı oranlarla bölünür."""
+    if mixed:
+        a = split(table[table["source"] == "sim"], test, val, seed)
+        b = split(table[table["source"] == "human"].assign(source="sim"), test, val, seed)
+        return {k: pd.concat([a[k], b[k].assign(source="human")]) for k in ("train", "val", "test")}
     sim, human = table[table["source"] == "sim"], table[table["source"] == "human"]
     rest_idx, test_idx = next(GroupShuffleSplit(1, test_size=test, random_state=seed).split(sim, groups=sim["game_id"]))
     rest = sim.iloc[rest_idx]

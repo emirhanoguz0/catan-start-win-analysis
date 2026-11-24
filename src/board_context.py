@@ -43,7 +43,7 @@ def player_context(board, m, mine, rivals):
     """Bir oyuncunun bağlam özellikleri. mine: kendi 2 köyü, rivals: rakiplerin 6 köyü."""
     g = board.buildable_subgraph
     prod = m.node_production
-    pips = lambda v: sum(prod[v].values()) * 36  # noqa: E731
+    pips = lambda v: round(sum(prod[v].values()) * 36)  # noqa: E731  (tam sayı: eşitlikler Dart ile aynı çözülsün)
     dist = {}
     for n in mine:
         for v, d in nx.single_source_shortest_path_length(g, n, cutoff=FAR).items():
@@ -51,15 +51,16 @@ def player_context(board, m, mine, rivals):
     my_pips = {}
     for n in mine:
         for r, p in prod[n].items():
-            my_pips[r] = my_pips.get(r, 0) + p * 36
+            my_pips[r] = my_pips.get(r, 0) + round(p * 36)
     have = {r for r, p in my_pips.items() if p > 0}
 
     exp = [v for v in board.board_buildable_ids if dist.get(v, FAR) <= 2]  # 2 yolla kurulabilir boş köşeler
     new_res = set().union(*(set(prod[v]) for v in exp)) - have if exp else set()
-    missing = [sum(p for r, p in prod[v].items() if r not in have) * 36 for v in exp]
+    missing = [round(sum(p for r, p in prod[v].items() if r not in have) * 36) for v in exp]
 
     port_d = {r: min((dist.get(v, FAR) for v in nodes), default=FAR) for r, nodes in m.port_nodes.items()}
-    strongest = max(my_pips, key=my_pips.get) if my_pips else None
+    # en güçlü kaynak; eşitlikte limanı yakın olan, sonra adı (Dart ile birebir aynı sonuç için kesin sıra)
+    strongest = min(my_pips, key=lambda r: (-my_pips[r], port_d.get(r, FAR), r)) if my_pips else None
     two_to_one = [(d, -my_pips.get(r, 0), r) for r, d in port_d.items() if r is not None]
     near_r = min(two_to_one)[2] if two_to_one else None
 
