@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+data/sim/
+models/
+.ipynb_checkpoints/
+data/processed/
+# küçük deneme çıktıları (geçerli sonuç değil)
+*_quick.*
