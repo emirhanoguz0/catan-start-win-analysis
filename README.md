@@ -32,6 +32,7 @@ never used as model inputs (leakage).
 | Board-context features (replays only the draft, verified against the CSV) | `src/board_context.py` | `data/processed/context.csv` |
 | Train and evaluate 6 models + 3 rule baselines | `egitim-baslat.bat` (`--baglam` adds board context) | `reports/02_model_sonuclari*.md`, `figures/20–24` |
 | App model: bots + humans as one dataset, export to JSON | `src/export_app_model.py` | `reports/03_uygulama_modeli.md`, `models/app_model.json` |
+| Web app: enter a board, mark the starting settlements, get win probabilities | `web-baslat.bat` → `web/app.py` | http://127.0.0.1:8000 |
 
 Validation is grouped by game everywhere (the four players of a game never end up in different
 folds): 70/15/15 train/validation/test, `GroupKFold(5)` with `RandomizedSearchCV` for
@@ -67,6 +68,22 @@ Findings:
 The exported model powers the win-probability card in the [Hexpert](https://github.com/emirhanoguz0/Hexpert)
 Android app, where its Dart re-implementation is tested against this pipeline.
 
+## Web app
+
+`web-baslat.bat` starts a local FastAPI server and opens the page. Build the map by hand (terrain,
+number and port brushes) or load a held-out test game, click the eight starting settlements in seat
+order, and the four win probabilities appear. The same model is exposed as an API:
+
+```
+POST /api/tahmin   {"tiles": [{q, r, terrain, number}], "ports": [{q, r, side, kind}],
+                    "placed": [{"node": [[q,r],[q,r],[q,r]], "player": 1-4}]}
+GET  /api/ornek    a random held-out test game in the same format
+```
+
+`web/hexboard.py` computes the 31 inputs straight from the board (no Catanatron, no scikit-learn) and
+walks the exported trees; `tests/test_web.py` checks it against the pipeline on 200 test games
+(identical features and probabilities).
+
 ## Running
 
 ```
@@ -78,6 +95,8 @@ python eda.py
 python board_context.py
 python train_models.py --baglam
 python export_app_model.py
+cd ..
+python -m uvicorn web.app:app       # web app on port 8000
 ```
 
 Tests: `set PYTHONHASHSEED=0` then `python -m unittest discover tests` (bot decisions depend on hash

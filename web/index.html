@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kim kazanır?</title>
+<style>
+:root {
+  --bg: #f4f3ef; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #8a8984;
+  --line: #e6e5e0; --accent: #1f5f7a; --accent-ink: #fff; --danger: #d03b3b;
+  --sea: #cfe1ea; --sea-line: #b7cfdb; --empty: #ecebe6;
+  --p1: #2a78d6; --p2: #eb6834; --p3: #1baf7a; --p4: #eda100;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121211; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8e88;
+    --line: #2f2f2c; --accent: #5aa6c6; --accent-ink: #0b0b0b; --danger: #e66767;
+    --sea: #1d3542; --sea-line: #27495a; --empty: #2a2a28;
+    --p1: #3987e5; --p2: #d95926; --p3: #199e70; --p4: #c98500;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 20px 16px 8px; max-width: 1160px; margin: 0 auto; display: flex; gap: 16px;
+  align-items: end; justify-content: space-between; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+header p { margin: 2px 0 0; color: var(--ink-2); }
+main { max-width: 1160px; margin: 0 auto; padding: 8px 16px 32px; display: grid; gap: 16px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+#board { width: 100%; height: auto; display: block; touch-action: manipulation; }
+button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--ink-2); }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+.tabs button { padding: 9px; font-weight: 600; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2);
+  margin: 14px 0 8px; font-weight: 600; }
+h2:first-child { margin-top: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.brush { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.15); flex: none; }
+.cnt { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.num { min-width: 42px; justify-content: center; }
+.num.red b { color: #c0392b; }
+.hint { color: var(--ink-2); margin: 10px 0 0; min-height: 1.4em; }
+.error { color: var(--danger); }
+.players { display: grid; gap: 6px; }
+.player { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.player.now { background: var(--bg); font-weight: 600; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.result { margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: 82px 1fr 56px; gap: 10px; align-items: center; margin: 10px 0 2px; }
+.track { height: 22px; background: var(--bg); border-radius: 0 4px 4px 0; }
+.fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sub { color: var(--ink-2); font-size: 13px; margin-left: 92px; }
+.tag { font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; margin-left: 6px; font-weight: 500; }
+.note { color: var(--muted); font-size: 13px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+footer { max-width: 1160px; margin: 0 auto; padding: 0 16px 24px; color: var(--muted); font-size: 13px; }
+svg text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.hit { cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Kim kazanır?</h1>
+    <p>Haritayı kur, dört oyuncunun başlangıç köylerini işaretle, kazanma olasılıklarını gör.</p>
+  </div>
+  <button id="example">Örnek oyun yükle</button>
+</header>
+<main>
+  <div class="card"><svg id="board" role="img" aria-label="Oyun tahtası"></svg></div>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button id="tab-map" role="tab">1 · Harita</button>
+      <button id="tab-settle" role="tab">2 · Köyler</button>
+    </div>
+    <section id="panel-map">
+      <h2>Arazi</h2><div class="row" id="terrains"></div>
+      <h2>Sayı</h2><div class="row" id="numbers"></div>
+      <h2>Liman</h2><div class="row" id="ports"></div>
+      <div class="row" style="margin-top:14px"><button id="clear-map">Haritayı temizle</button></div>
+      <p class="hint" id="map-hint"></p>
+    </section>
+    <section id="panel-settle" hidden>
+      <h2>Oyuncular</h2><div class="players" id="players"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="undo">Geri al</button><button id="clear-settle">Köyleri temizle</button>
+      </div>
+      <p class="hint" id="settle-hint"></p>
+      <div class="result" id="result" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<footer>
+  Model: gradyan artırma (100 ağaç, 31 girdi), 20.000 bot oyunu ve 50 insan oyunuyla tek veri seti olarak eğitildi.
+  Görülmemiş test oyunlarında ROC-AUC 0,71; en yüksek olasılık verilen oyuncu %45 oranında gerçekten kazandı (rastgele tahmin %25).
+  API: <code>POST /api/tahmin</code>.
+</footer>
+<script>
+const TERRAINS = [
+  ["forest", "Orman", "Odun", "#3f7d4a", 4], ["hills", "Tepe", "Tuğla", "#c0623b", 3],
+  ["pasture", "Mera", "Yün", "#9cc65b", 4], ["fields", "Tarla", "Tahıl", "#e2bf4f", 4],
+  ["mountains", "Dağ", "Cevher", "#8a8f98", 3], ["desert", "Çöl", "", "#d9c9a3", 1],
+];
+const T = Object.fromEntries(TERRAINS.map(t => [t[0], t]));
+const NUMBERS = { 2: 1, 3: 2, 4: 2, 5: 2, 6: 2, 8: 2, 9: 2, 10: 2, 11: 2, 12: 1 };
+const PORTS = [["any3", "3:1", "", 4], ["wood", "2:1", "forest", 1], ["brick", "2:1", "hills", 1],
+  ["wool", "2:1", "pasture", 1], ["grain", "2:1", "fields", 1], ["ore", "2:1", "mountains", 1]];
+const P = Object.fromEntries(PORTS.map(p => [p[0], p]));
+const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+const S = 44, SQ3 = Math.sqrt(3), NS = "http://www.w3.org/2000/svg";
+
+const hk = h => h[0] + "," + h[1];
+const nb = h => DIRS.map(([a, b]) => [h[0] + a, h[1] + b]);
+const ring = h => (Math.abs(h[0]) + Math.abs(h[1]) + Math.abs(h[0] + h[1])) / 2;
+const center = h => [S * SQ3 * (h[0] + h[1] / 2), S * 1.5 * h[1]];
+const sortN = hs => hs.map(h => [h[0], h[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+const nid = n => n.map(hk).join("|");
+const nodesOfHex = h => { const n = nb(h); return [0, 1, 2, 3, 4, 5].map(i => sortN([h, n[i], n[(i + 1) % 6]])); };
+const sideNodes = (h, s) => { const n = nodesOfHex(h); return [n[(s + 5) % 6], n[s]]; };
+const pos = n => { const c = n.map(center); return [(c[0][0] + c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3]; };
+const pipsOf = x => (x && x !== 7 ? 6 - Math.abs(7 - x) : 0);
+function adjacent(n) {
+  const [a, b, c] = n;
+  const other = (x, y, not) => nb(x).find(h => hk(h) !== hk(not) && nb(y).some(k => hk(k) === hk(h)));
+  return [sortN([a, b, other(a, b, c)]), sortN([a, c, other(a, c, b)]), sortN([b, c, other(b, c, a)])];
+}
+const pct = v => "%" + (v * 100).toFixed(1).replace(".", ",");
+const comma = v => String(+v.toFixed(3)).replace(".", ",");
+
+const HEXES = [];
+for (let q = -3; q <= 3; q++) for (let r = -3; r <= 3; r++) if (ring([q, r]) <= 3) HEXES.push([q, r]);
+const LAND = HEXES.filter(h => ring(h) <= 2);
+const LANDNODES = [...new Map(LAND.flatMap(nodesOfHex).map(n => [nid(n), n])).values()];
+
+const st = { tiles: {}, ports: {}, placed: [], brush: ["terrain", "forest"], step: "map", result: null, error: "" };
+const fresh = () => { st.tiles = Object.fromEntries(LAND.map(h => [hk(h), { terrain: null, number: null }])); st.ports = {}; };
+fresh();
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function clickable(e, label, fn) {
+  e.classList.add("hit"); e.setAttribute("tabindex", "0"); e.setAttribute("role", "button");
+  e.setAttribute("aria-label", label);
+  e.addEventListener("click", fn);
+  e.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } });
+}
+
+function drawBoard() {
+  const svg = document.getElementById("board");
+  svg.innerHTML = "";
+  const w = S * SQ3 * 7.2, h = S * 1.5 * 6 + S * 2.2;
+  svg.setAttribute("viewBox", `${-w / 2} ${-h / 2} ${w} ${h}`);
+  const corners = c => [0, 1, 2, 3, 4, 5].map(i => {
+    const a = Math.PI / 180 * (60 * i - 30);
+    return `${c[0] + (S - 1.5) * Math.cos(a)},${c[1] + (S - 1.5) * Math.sin(a)}`;
+  }).join(" ");
+  const g = el("g", {}, svg);
+  for (const hx of HEXES) {
+    const c = center(hx), land = ring(hx) <= 2, t = st.tiles[hk(hx)];
+    const fill = !land ? "var(--sea)" : t.terrain ? T[t.terrain][3] : "var(--empty)";
+    const poly = el("polygon", { points: corners(c), fill, stroke: land ? "var(--surface)" : "var(--sea-line)", "stroke-width": 3 }, g);
+    if (!land) continue;
+    if (!t.terrain) el("text", { x: c[0], y: c[1] + 4, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }, g).textContent = "boş";
+    else el("text", { x: c[0], y: c[1] - 20, "text-anchor": "middle", "font-size": 10, fill: "#1b1b1a", opacity: .75 }, g).textContent = T[t.terrain][1];
+    if (t.number) {
+      el("circle", { cx: c[0], cy: c[1] + 3, r: 14, fill: "#fbf7ec", stroke: "rgba(0,0,0,.18)" }, g);
+      const red = t.number === 6 || t.number === 8;
+      el("text", { x: c[0], y: c[1] + 7, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: red ? "#c0392b" : "#1b1b1a" }, g).textContent = t.number;
+      const k = pipsOf(t.number);
+      for (let i = 0; i < k; i++) el("circle", { cx: c[0] + (i - (k - 1) / 2) * 3.4, cy: c[1] + 12, r: 1.1, fill: red ? "#c0392b" : "#1b1b1a" }, g);
+    }
+    if (st.step === "map" && st.brush[0] !== "port")
+      clickable(poly, `Karo ${hk(hx)}: ${t.terrain ? T[t.terrain][1] : "boş"}${t.number ? " " + t.number : ""}`, () => paintTile(hx));
+  }
+  // limanlar
+  for (const [k, p] of Object.entries(st.ports)) {
+    const hx = k.split(",").map(Number), c = center(hx);
+    for (const n of sideNodes(hx, p.side)) { const [x, y] = pos(n); el("line", { x1: c[0], y1: c[1], x2: x, y2: y, stroke: "#7a6a52", "stroke-width": 4, "stroke-linecap": "round" }, g); }
+    el("circle", { cx: c[0], cy: c[1], r: 15, fill: "var(--surface)", stroke: P[p.kind][2] ? T[P[p.kind][2]][3] : "var(--ink-2)", "stroke-width": 3 }, g);
+    el("text", { x: c[0], y: c[1] + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "var(--ink)" }, g).textContent = P[p.kind][1];
+  }
+  if (st.step === "map" && st.brush[0] === "port") {
+    for (const hx of HEXES.filter(h => ring(h) === 3)) nb(hx).forEach((n, side) => {
+      if (ring(n) > 2) return;
+      const c = center(hx), [a, b] = sideNodes(hx, side).map(pos);
+      const m = (p, f) => [p[0] + (c[0] - p[0]) * f, p[1] + (c[1] - p[1]) * f];
+      const [a2, b2] = [m(a, .28), m(b, .28)];
+      el("line", { x1: a2[0], y1: a2[1], x2: b2[0], y2: b2[1], stroke: "var(--accent)", "stroke-width": 3, "stroke-dasharray": "4 4", opacity: .7 }, g);
+      const hit = el("line", { x1: a2[0], y1: a2[1], x2: b2[0], y2: b2[1], stroke: "transparent", "stroke-width": 18 }, g);
+      clickable(hit, `Kıyı kenarı ${hk(hx)} yön ${side}`, () => paintPort(hx, side));
+    });
+  }
+  // köyler
+  if (st.step === "settle") {
+    const taken = new Set(st.placed.flatMap(p => [nid(p.node), ...adjacent(p.node).map(nid)]));
+    if (st.placed.length < 8) for (const n of LANDNODES) {
+      if (taken.has(nid(n))) continue;
+      const [x, y] = pos(n);
+      el("circle", { cx: x, cy: y, r: 4, fill: "var(--surface)", stroke: "var(--ink-2)", "stroke-width": 1.5 }, g);
+      clickable(el("circle", { cx: x, cy: y, r: 12, fill: "transparent" }, g), `Köşe ${nid(n)}`, () => place(n));
+    }
+    for (const p of st.placed) {
+      const [x, y] = pos(p.node);
+      el("circle", { cx: x, cy: y, r: 11, fill: `var(--p${p.player})`, stroke: "var(--surface)", "stroke-width": 2.5 }, g);
+      el("text", { x, y: y + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#fff" }, g).textContent = p.player;
+    }
+  }
+}
+
+function counts() {
+  const t = {}, n = {}, p = {};
+  for (const v of Object.values(st.tiles)) { if (v.terrain) t[v.terrain] = (t[v.terrain] || 0) + 1; if (v.number) n[v.number] = (n[v.number] || 0) + 1; }
+  for (const v of Object.values(st.ports)) p[v.kind] = (p[v.kind] || 0) + 1;
+  return { t, n, p };
+}
+
+function brushButton(parent, kind, value, html, label) {
+  const b = document.createElement("button");
+  b.className = "brush" + (kind === "number" ? " num" + (value === 6 || value === 8 ? " red" : "") : "");
+  b.innerHTML = html; b.title = label; b.setAttribute("aria-label", label);
+  b.setAttribute("aria-pressed", st.brush[0] === kind && st.brush[1] === value);
+  b.onclick = () => { st.brush = [kind, value]; render(); };
+  parent.appendChild(b);
+}
+
+function drawPanel() {
+  const c = counts();
+  for (const [id, step] of [["tab-map", "map"], ["tab-settle", "settle"]]) {
+    const b = document.getElementById(id);
+    b.setAttribute("aria-selected", st.step === step); b.classList.toggle("primary", st.step === step);
+  }
+  document.getElementById("panel-map").hidden = st.step !== "map";
+  document.getElementById("panel-settle").hidden = st.step !== "settle";
+  const left = (want, have) => `<span class="cnt">${want - (have || 0)}</span>`;
+  const ter = document.getElementById("terrains"); ter.innerHTML = "";
+  for (const [k, name, res, color, want] of TERRAINS)
+    brushButton(ter, "terrain", k, `<span class="sw" style="background:${color}"></span>${name} ${left(want, c.t[k])}`, `${name}${res ? " (" + res + ")" : ""}, kalan ${want - (c.t[k] || 0)}`);
+  const num = document.getElementById("numbers"); num.innerHTML = "";
+  for (const [k, want] of Object.entries(NUMBERS))
+    brushButton(num, "number", +k, `<b>${k}</b> ${left(want, c.n[k])}`, `Sayı ${k}, kalan ${want - (c.n[k] || 0)}`);
+  brushButton(num, "number", 0, "Sil", "Sayıyı sil");
+  const por = document.getElementById("ports"); por.innerHTML = "";
+  for (const [k, ratio, ter2, want] of PORTS) {
+    const sw = ter2 ? `<span class="sw" style="background:${T[ter2][3]}"></span>` : "";
+    const name = ter2 ? T[ter2][2] : "Genel";
+    brushButton(por, "port", k, `${sw}${ratio} ${name} ${left(want, c.p[k])}`, `${ratio} ${name} limanı`);
+  }
+  brushButton(por, "port", null, "Sil", "Limanı sil");
+  const hints = { terrain: "Araziyi seç, karolara tıkla.", number: "Sayıyı seç, karolara tıkla.", port: "Liman türünü seç, kıyıdaki kesikli kenarlara tıkla." };
+  document.getElementById("map-hint").textContent = st.error && st.step === "map" ? "" : hints[st.brush[0]];
+
+  const pl = document.getElementById("players"); pl.innerHTML = "";
+  const next = st.placed.length < 8 ? Math.floor(st.placed.length / 2) + 1 : 0;
+  for (let i = 1; i <= 4; i++) {
+    const d = document.createElement("div");
+    d.className = "player" + (i === next ? " now" : "");
+    const n = st.placed.filter(p => p.player === i).length;
+    d.innerHTML = `<span class="dot" style="background:var(--p${i})"></span>Oyuncu ${i}<span class="cnt" style="margin-left:auto">${n}/2 köy${i === next ? " · sırada" : ""}</span>`;
+    pl.appendChild(d);
+  }
+  const miss = missing();
+  const sh = document.getElementById("settle-hint");
+  sh.className = "hint" + (st.error ? " error" : "");
+  sh.textContent = st.error || (next ? `Oyuncu ${next} için ${st.placed.length % 2 + 1}. köyün köşesine tıkla.` : miss ? `Tahmin için haritayı tamamla: ${miss}.` : "");
+  drawResult();
+}
+
+function missing() {
+  const v = Object.values(st.tiles);
+  const empty = v.filter(t => !t.terrain).length, nonum = v.filter(t => t.terrain && t.terrain !== "desert" && !t.number).length;
+  return [empty && `${empty} karo boş`, nonum && `${nonum} karonun sayısı yok`].filter(Boolean).join(", ");
+}
+
+function drawResult() {
+  const box = document.getElementById("result");
+  if (!st.result) { box.innerHTML = ""; return; }
+  const max = Math.max(...st.result.map(p => p.share));
+  const best = st.result.find(p => p.share === max).player;
+  const rows = st.result.map(p => {
+    const f = p.features;
+    const extra = [`${f.pips_total} pip`, `${f.n_resources} kaynak`, f.port_2to1_match ? "uyumlu 2:1 liman" : f.port_3to1 ? "3:1 liman" : ""].filter(Boolean).join(" · ");
+    return `<div class="bar-row" title="Ham olasılık ${comma(p.probability)}">
+      <span>Oyuncu ${p.player}</span>
+      <div class="track"><div class="fill" style="width:${(p.share / max) * 100}%;background:var(--p${p.player})"></div></div>
+      <span class="val">${pct(p.share)}</span></div>
+      <div class="sub">${extra}${p.player === best ? '<span class="tag">en olası</span>' : ""}</div>`;
+  }).join("");
+  box.innerHTML = `<h2>Kazanma olasılığı</h2>${rows}
+    <p class="note">Dört olasılık toplamı %100 olacak şekilde ölçeklendi (çubuğun üstüne gelince ham değer görünür).
+    Bu bir tahmindir: zarlar ve oyun içi kararlar sonucun çoğunu belirler.</p>`;
+}
+
+function render() { drawBoard(); drawPanel(); }
+function changed() { st.result = null; st.error = ""; render(); if (st.placed.length === 8) predict(); }
+
+function paintTile(hx) {
+  const t = st.tiles[hk(hx)], [kind, v] = st.brush;
+  if (kind === "terrain") { t.terrain = v; if (v === "desert") t.number = null; }
+  else if (kind === "number") { if (t.terrain === "desert") return; t.number = v || null; }
+  changed();
+}
+function paintPort(hx, side) {
+  const k = hk(hx), cur = st.ports[k], kind = st.brush[1];
+  if (!kind || (cur && cur.side === side && cur.kind === kind)) delete st.ports[k];
+  else st.ports[k] = { side, kind };
+  changed();
+}
+function place(n) {
+  if (st.placed.length >= 8) return;
+  st.placed.push({ node: n, player: Math.floor(st.placed.length / 2) + 1 });
+  changed();
+}
+
+function payload() {
+  return {
+    tiles: HEXES.map(h => ring(h) <= 2 ? { q: h[0], r: h[1], ...st.tiles[hk(h)] } : { q: h[0], r: h[1], terrain: "sea", number: null }),
+    ports: Object.entries(st.ports).map(([k, p]) => { const [q, r] = k.split(",").map(Number); return { q, r, ...p }; }),
+    placed: st.placed,
+  };
+}
+async function predict() {
+  if (missing()) { render(); return; }
+  try {
+    const res = await fetch("/api/tahmin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) });
+    const body = await res.json();
+    if (!res.ok) { st.error = typeof body.detail === "string" ? body.detail : "İstek reddedildi."; st.result = null; }
+    else st.result = body.players;
+  } catch { st.error = "Sunucuya ulaşılamadı."; }
+  render();
+}
+
+document.getElementById("tab-map").onclick = () => { st.step = "map"; render(); };
+document.getElementById("tab-settle").onclick = () => { st.step = "settle"; render(); };
+document.getElementById("clear-map").onclick = () => { fresh(); changed(); };
+document.getElementById("undo").onclick = () => { st.placed.pop(); changed(); };
+document.getElementById("clear-settle").onclick = () => { st.placed = []; changed(); };
+document.getElementById("example").onclick = async () => {
+  const g = await (await fetch("/api/ornek")).json();
+  fresh();
+  for (const t of g.tiles) if (t.terrain !== "sea") st.tiles[hk([t.q, t.r])] = { terrain: t.terrain, number: t.number };
+  for (const p of g.ports) st.ports[hk([p.q, p.r])] = { side: p.side, kind: p.kind };
+  st.placed = g.placed.map(p => ({ node: sortN(p.node), player: p.player }));
+  st.step = "settle"; changed();
+};
+render();
+</script>
+</body>
+</html>
