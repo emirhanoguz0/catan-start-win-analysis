@@ -20,6 +20,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 header { padding: 20px 16px 8px; max-width: 1160px; margin: 0 auto; display: flex; gap: 16px;
@@ -62,9 +63,14 @@ h2:first-child { margin-top: 0; }
 .sub { color: var(--ink-2); font-size: 13px; margin-left: 92px; }
 .tag { font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; margin-left: 6px; font-weight: 500; }
 .note { color: var(--muted); font-size: 13px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-footer { max-width: 1160px; margin: 0 auto; padding: 0 16px 24px; color: var(--muted); font-size: 13px; }
 svg text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .hit { cursor: pointer; }
+svg [tabindex]:focus, svg [tabindex]:focus-visible { outline: none; }
+.flag { fill: none; stroke: #f08a24; stroke-width: 4; stroke-dasharray: 7 5; pointer-events: none; }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#photo { max-width: 1160px; margin: 0 auto; padding: 8px 16px 32px; }
+#photo-svg { width: 100%; max-height: 62vh; display: block; touch-action: none; background: var(--bg); border-radius: 8px; cursor: grab; }
+#photo .row { margin-top: 12px; align-items: center; }
 </style>
 </head>
 <body>
@@ -73,8 +79,26 @@ svg text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe U
     <h1>Kim kazanır?</h1>
     <p>Haritayı kur, dört oyuncunun başlangıç köylerini işaretle, kazanma olasılıklarını gör.</p>
   </div>
-  <button id="example">Örnek oyun yükle</button>
+  <div class="head-actions">
+    <button id="upload" class="primary">Görsel yükle</button>
+    <button id="example">Rastgele harita</button>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
 </header>
+<section id="photo" hidden>
+  <div class="card">
+    <h2>Izgarayı tahtaya oturt</h2>
+    <p class="hint" style="margin-top:0">Turuncu noktaları dört köşe karonun ortasına sürükle: üst sıranın iki ucu ve alt sıranın iki ucu.
+      Tahta yan duruyorsa önce döndür. Beyaz ızgara karolara oturunca Tanı'ya bas.</p>
+    <svg id="photo-svg" role="img" aria-label="Yüklenen görsel ve ızgara"></svg>
+    <div class="row">
+      <button id="photo-rotate">Döndür 30°</button>
+      <button id="photo-run" class="primary">Tanı</button>
+      <button id="photo-cancel">Vazgeç</button>
+      <span class="hint" id="photo-hint" style="margin:0"></span>
+    </div>
+  </div>
+</section>
 <main>
   <div class="card"><svg id="board" role="img" aria-label="Oyun tahtası"></svg></div>
   <div class="card">
@@ -99,11 +123,6 @@ svg text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe U
     </section>
   </div>
 </main>
-<footer>
-  Model: gradyan artırma (100 ağaç, 31 girdi), 20.000 bot oyunu ve 50 insan oyunuyla tek veri seti olarak eğitildi.
-  Görülmemiş test oyunlarında ROC-AUC 0,71; en yüksek olasılık verilen oyuncu %45 oranında gerçekten kazandı (rastgele tahmin %25).
-  API: <code>POST /api/tahmin</code>.
-</footer>
 <script>
 const TERRAINS = [
   ["forest", "Orman", "Odun", "#3f7d4a", 4], ["hills", "Tepe", "Tuğla", "#c0623b", 3],
@@ -141,8 +160,8 @@ for (let q = -3; q <= 3; q++) for (let r = -3; r <= 3; r++) if (ring([q, r]) <= 
 const LAND = HEXES.filter(h => ring(h) <= 2);
 const LANDNODES = [...new Map(LAND.flatMap(nodesOfHex).map(n => [nid(n), n])).values()];
 
-const st = { tiles: {}, ports: {}, placed: [], brush: ["terrain", "forest"], step: "map", result: null, error: "" };
-const fresh = () => { st.tiles = Object.fromEntries(LAND.map(h => [hk(h), { terrain: null, number: null }])); st.ports = {}; };
+const st = { flagged: new Set(), tiles: {}, ports: {}, placed: [], brush: ["terrain", "forest"], step: "map", result: null, error: "" };
+const fresh = () => { st.flagged = new Set(); st.tiles = Object.fromEntries(LAND.map(h => [hk(h), { terrain: null, number: null }])); st.ports = {}; };
 fresh();
 
 function el(tag, attrs = {}, parent) {
@@ -182,6 +201,7 @@ function drawBoard() {
       const k = pipsOf(t.number);
       for (let i = 0; i < k; i++) el("circle", { cx: c[0] + (i - (k - 1) / 2) * 3.4, cy: c[1] + 12, r: 1.1, fill: red ? "#c0392b" : "#1b1b1a" }, g);
     }
+    if (st.flagged.has(hk(hx))) el("polygon", { points: corners(c), class: "flag" }, g);
     if (st.step === "map" && st.brush[0] !== "port")
       clickable(poly, `Karo ${hk(hx)}: ${t.terrain ? T[t.terrain][1] : "boş"}${t.number ? " " + t.number : ""}`, () => paintTile(hx));
   }
@@ -260,7 +280,8 @@ function drawPanel() {
   }
   brushButton(por, "port", null, "Sil", "Limanı sil");
   const hints = { terrain: "Araziyi seç, karolara tıkla.", number: "Sayıyı seç, karolara tıkla.", port: "Liman türünü seç, kıyıdaki kesikli kenarlara tıkla." };
-  document.getElementById("map-hint").textContent = st.error && st.step === "map" ? "" : hints[st.brush[0]];
+  const nf = st.flagged.size;
+  document.getElementById("map-hint").textContent = (nf ? `Görselden tanındı: turuncu çerçeveli ${nf} karoyu kontrol et, yanlışsa düzelt. ` : "") + hints[st.brush[0]];
 
   const pl = document.getElementById("players"); pl.innerHTML = "";
   const next = st.placed.length < 8 ? Math.floor(st.placed.length / 2) + 1 : 0;
@@ -308,6 +329,7 @@ function changed() { st.result = null; st.error = ""; render(); if (st.placed.le
 
 function paintTile(hx) {
   const t = st.tiles[hk(hx)], [kind, v] = st.brush;
+  st.flagged.delete(hk(hx));
   if (kind === "terrain") { t.terrain = v; if (v === "desert") t.number = null; }
   else if (kind === "number") { if (t.terrain === "desert") return; t.number = v || null; }
   changed();
@@ -352,8 +374,113 @@ document.getElementById("example").onclick = async () => {
   fresh();
   for (const t of g.tiles) if (t.terrain !== "sea") st.tiles[hk([t.q, t.r])] = { terrain: t.terrain, number: t.number };
   for (const p of g.ports) st.ports[hk([p.q, p.r])] = { side: p.side, kind: p.kind };
-  st.placed = g.placed.map(p => ({ node: sortN(p.node), player: p.player }));
+  st.placed = [];  // yalnız harita; köyleri kullanıcı işaretler
   st.step = "settle"; changed();
+};
+// ---- görselden harita: 4 köşe karo işaretlenir, Hexpert'in modelleriyle tanınır ----
+const ph = { img: null, w: 0, h: 0, pts: [], src: [], drag: null };
+const unit = h => [SQ3 * (h[0] + h[1] / 2), 1.5 * h[1]];
+function solveH(src, dst) {  // şablon -> görsel perspektif dönüşümü (8 bilinmeyen, Gauss eleme)
+  const m = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    m.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c;
+    for (let r = c + 1; r < 8; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r;
+    if (Math.abs(m[p][c]) < 1e-9) return null;
+    [m[p], m[c]] = [m[c], m[p]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = m[r][c] / m[c][c]; for (let k = c; k <= 8; k++) m[r][k] -= f * m[c][k]; }
+  }
+  const h = m.map((row, i) => row[8] / row[i]);
+  return ([x, y]) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
+}
+function drawPhoto() {
+  const svg = document.getElementById("photo-svg");
+  svg.innerHTML = "";
+  svg.setAttribute("viewBox", `0 0 ${ph.w} ${ph.h}`);
+  el("image", { href: ph.img, x: 0, y: 0, width: ph.w, height: ph.h }, svg);
+  const H = solveH(ph.src, ph.pts), lw = Math.max(ph.w, ph.h) / 400;
+  if (H) for (const hx of LAND) {
+    const c = unit(hx);
+    const pts = [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 180 * (60 * i - 30); return H([c[0] + Math.cos(a), c[1] + Math.sin(a)]).join(","); }).join(" ");
+    el("polygon", { points: pts, fill: "none", stroke: "#000", "stroke-opacity": .5, "stroke-width": lw * 2.4 }, svg);
+    el("polygon", { points: pts, fill: "none", stroke: "#fff", "stroke-width": lw }, svg);
+  }
+  for (const [x, y] of ph.pts) el("circle", { cx: x, cy: y, r: lw * 6, fill: "#f08a24", stroke: "#fff", "stroke-width": lw * 1.5 }, svg);
+}
+const photoSvg = document.getElementById("photo-svg");
+function svgPoint(ev) {
+  const p = photoSvg.createSVGPoint();
+  p.x = ev.clientX; p.y = ev.clientY;
+  const q = p.matrixTransform(photoSvg.getScreenCTM().inverse());
+  return [q.x, q.y];
+}
+photoSvg.addEventListener("pointerdown", ev => {
+  if (!ph.pts.length) return;
+  const [x, y] = svgPoint(ev), d = p => Math.hypot(p[0] - x, p[1] - y);
+  let best = 0;
+  ph.pts.forEach((p, i) => { if (d(p) < d(ph.pts[best])) best = i; });
+  ph.drag = { i: best, last: [x, y] };  // en yakın nokta göreli kayar: parmak noktayı örtmesin
+  photoSvg.setPointerCapture(ev.pointerId);
+});
+photoSvg.addEventListener("pointermove", ev => {
+  if (!ph.drag) return;
+  const [x, y] = svgPoint(ev), p = ph.pts[ph.drag.i];
+  p[0] = Math.min(ph.w, Math.max(0, p[0] + x - ph.drag.last[0]));
+  p[1] = Math.min(ph.h, Math.max(0, p[1] + y - ph.drag.last[1]));
+  ph.drag.last = [x, y];
+  drawPhoto();
+});
+photoSvg.addEventListener("pointerup", () => { ph.drag = null; });
+function showPhoto(on) {
+  document.getElementById("photo").hidden = !on;
+  document.querySelector("main").hidden = on;
+}
+document.getElementById("upload").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = async ev => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  const bmp = await createImageBitmap(f).catch(() => null);  // tarayıcı EXIF yönünü uygular
+  if (!bmp) { alert("Görsel açılamadı."); return; }
+  const s = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  Object.assign(ph, { img: cv.toDataURL("image/jpeg", 0.92), w: cv.width, h: cv.height });
+  const info = await (await fetch("/api/tani")).json();
+  ph.src = info.anchors.map(unit);
+  const xs = ph.src.map(p => p[0]), ys = ph.src.map(p => p[1]);
+  const k = 0.7 * Math.min(ph.w / (Math.max(...xs) - Math.min(...xs)), ph.h / (Math.max(...ys) - Math.min(...ys)));
+  const my = (Math.max(...ys) + Math.min(...ys)) / 2;
+  ph.pts = ph.src.map(([x, y]) => [ph.w / 2 + x * k, ph.h / 2 + (y - my) * k]);
+  document.getElementById("photo-hint").textContent = info.error || (info.ready ? "" : "Tanıma modeli yükleniyor…");
+  showPhoto(true); drawPhoto();
+};
+document.getElementById("photo-rotate").onclick = () => {
+  const c = [0, 1].map(i => ph.pts.reduce((a, p) => a + p[i], 0) / 4), a = Math.PI / 6;
+  ph.pts = ph.pts.map(([x, y]) => [c[0] + (x - c[0]) * Math.cos(a) - (y - c[1]) * Math.sin(a), c[1] + (x - c[0]) * Math.sin(a) + (y - c[1]) * Math.cos(a)]);
+  drawPhoto();
+};
+document.getElementById("photo-cancel").onclick = () => showPhoto(false);
+document.getElementById("photo-run").onclick = async () => {
+  const hint = document.getElementById("photo-hint"), btn = document.getElementById("photo-run");
+  if (!solveH(ph.src, ph.pts)) { hint.textContent = "Noktalar çapraz ya da üst üste."; return; }
+  hint.textContent = "Tanınıyor…"; btn.disabled = true;
+  try {
+    const res = await fetch("/api/tani", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: ph.img.split(",")[1], anchors: ph.pts }) });
+    const body = await res.json();
+    if (!res.ok) { hint.textContent = typeof body.detail === "string" ? body.detail : "Tanıma başarısız."; return; }
+    fresh();
+    for (const t of body.tiles) st.tiles[hk([t.q, t.r])] = { terrain: t.terrain, number: t.number };
+    st.flagged = new Set(body.flagged.map(hk));
+    st.placed = []; st.step = "map"; st.brush = ["terrain", "forest"];
+    hint.textContent = ""; showPhoto(false); changed();
+  } catch { hint.textContent = "Sunucuya ulaşılamadı."; }
+  finally { btn.disabled = false; }
 };
 render();
 </script>

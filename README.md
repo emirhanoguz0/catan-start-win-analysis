@@ -71,7 +71,7 @@ Android app, where its Dart re-implementation is tested against this pipeline.
 ## Web app
 
 `web-baslat.bat` starts a local FastAPI server and opens the page. Build the map by hand (terrain,
-number and port brushes) or load a held-out test game, click the eight starting settlements in seat
+number and port brushes) or load a random map from the held-out test games, click the eight starting settlements in seat
 order, and the four win probabilities appear. The same model is exposed as an API:
 
 ```
@@ -83,6 +83,21 @@ GET  /api/ornek    a random held-out test game in the same format
 `web/hexboard.py` computes the 31 inputs straight from the board (no Catanatron, no scikit-learn) and
 walks the exported trees; `tests/test_web.py` checks it against the pipeline on 200 test games
 (identical features and probabilities).
+
+**Map from a photo.** "Görsel yükle" opens the image with a hex grid on top; drag the four orange
+points onto the centres of the four corner tiles (both ends of the top and bottom rows) until the
+grid sits on the board, then "Tanı". `web/recognize.py` is a Python port of the
+[Hexpert](https://github.com/emirhanoguz0/Hexpert) recognition pipeline: perspective transform from
+the four points, a flat crop per tile, Hexpert's TFLite tile and number-token classifiers, the token
+read in four rotations and averaged, and the 18 numbers assigned to tiles with the Hungarian method.
+Tiles the model is unsure of come back outlined in orange for a manual check. Ports are added by hand.
+TensorFlow is not a dependency of this repo: the server runs the classifiers in a worker process
+using Hexpert's training environment, looked up next to this folder (`../Hexpert`, override with
+`HEXPERT_DIR`). Without it the rest of the app works and photo recognition reports it is unavailable.
+
+```
+POST /api/tani     {"image": base64, "anchors": [[x, y] x4]} -> {"tiles": [...], "flagged": [[q, r]]}
+```
 
 ## Running
 
