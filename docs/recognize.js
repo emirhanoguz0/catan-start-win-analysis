@@ -175,7 +175,7 @@
   // img: ImageData; points: 4 köşe karonun görseldeki merkezi (anchors() sırasıyla).
   async function recognizeImage(img, points, base = "models/") {
     const H = homography(anchors().map(center), points);
-    if (!H) throw new Error("Noktalar çapraz ya da üst üste.");
+    if (!H) throw new Error("The points are crossed or overlapping.");
     const m = await load(base), size = m.labels.token.size || 64;
     const hexes = [], tiles = [], tokens = [], outside = [];
     for (const h of LAND) {

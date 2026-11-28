@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kim kazanır?</title>
+<title>Who wins?</title>
 <style>
 :root {
   --bg: #f4f3ef; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #8a8984;
@@ -67,7 +67,10 @@ svg text { pointer-events: none; font-family: system-ui, -apple-system, "Segoe U
 .hit { cursor: pointer; }
 svg [tabindex]:focus, svg [tabindex]:focus-visible { outline: none; }
 .flag { fill: none; stroke: #f08a24; stroke-width: 4; stroke-dasharray: 7 5; pointer-events: none; }
-.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.lang button { border: 0; border-radius: 0; padding: 7px 10px; font-weight: 600; font-size: 13px; }
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
 #photo { max-width: 1160px; margin: 0 auto; padding: 8px 16px 32px; }
 #photo-svg { width: 100%; max-height: 62vh; display: block; touch-action: none; background: var(--bg); border-radius: 8px; cursor: grab; }
 #photo .row { margin-top: 12px; align-items: center; }
@@ -76,47 +79,49 @@ svg [tabindex]:focus, svg [tabindex]:focus-visible { outline: none; }
 <body>
 <header>
   <div>
-    <h1>Kim kazanır?</h1>
-    <p>Haritayı kur, dört oyuncunun başlangıç köylerini işaretle, kazanma olasılıklarını gör.</p>
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="lead"></p>
   </div>
   <div class="head-actions">
-    <button id="upload" class="primary">Görsel yükle</button>
-    <button id="example">Rastgele harita</button>
+    <button id="upload" class="primary" data-i18n="upload"></button>
+    <button id="example" data-i18n="random"></button>
+    <div class="lang" role="group" aria-label="Language / Dil">
+      <button data-lang="en" lang="en">EN</button><button data-lang="tr" lang="tr">TR</button>
+    </div>
     <input type="file" id="file" accept="image/*" hidden>
   </div>
 </header>
 <section id="photo" hidden>
   <div class="card">
-    <h2>Izgarayı tahtaya oturt</h2>
-    <p class="hint" style="margin-top:0">Turuncu noktaları dört köşe karonun ortasına sürükle: üst sıranın iki ucu ve alt sıranın iki ucu.
-      Tahta yan duruyorsa önce döndür. Beyaz ızgara karolara oturunca Tanı'ya bas.</p>
-    <svg id="photo-svg" role="img" aria-label="Yüklenen görsel ve ızgara"></svg>
+    <h2 data-i18n="fitTitle"></h2>
+    <p class="hint" style="margin-top:0" data-i18n="fitHint"></p>
+    <svg id="photo-svg" role="img" data-i18n-aria="photoAria"></svg>
     <div class="row">
-      <button id="photo-rotate">Döndür 30°</button>
-      <button id="photo-run" class="primary">Tanı</button>
-      <button id="photo-cancel">Vazgeç</button>
+      <button id="photo-rotate" data-i18n="rotate"></button>
+      <button id="photo-run" class="primary" data-i18n="run"></button>
+      <button id="photo-cancel" data-i18n="cancel"></button>
       <span class="hint" id="photo-hint" style="margin:0"></span>
     </div>
   </div>
 </section>
 <main>
-  <div class="card"><svg id="board" role="img" aria-label="Oyun tahtası"></svg></div>
+  <div class="card"><svg id="board" role="img" data-i18n-aria="boardAria"></svg></div>
   <div class="card">
     <div class="tabs" role="tablist">
-      <button id="tab-map" role="tab">1 · Harita</button>
-      <button id="tab-settle" role="tab">2 · Köyler</button>
+      <button id="tab-map" role="tab" data-i18n="tabMap"></button>
+      <button id="tab-settle" role="tab" data-i18n="tabSettle"></button>
     </div>
     <section id="panel-map">
-      <h2>Arazi</h2><div class="row" id="terrains"></div>
-      <h2>Sayı</h2><div class="row" id="numbers"></div>
-      <h2>Liman</h2><div class="row" id="ports"></div>
-      <div class="row" style="margin-top:14px"><button id="clear-map">Haritayı temizle</button></div>
+      <h2 data-i18n="hTerrain"></h2><div class="row" id="terrains"></div>
+      <h2 data-i18n="hNumber"></h2><div class="row" id="numbers"></div>
+      <h2 data-i18n="hPort"></h2><div class="row" id="ports"></div>
+      <div class="row" style="margin-top:14px"><button id="clear-map" data-i18n="clearMap"></button></div>
       <p class="hint" id="map-hint"></p>
     </section>
     <section id="panel-settle" hidden>
-      <h2>Oyuncular</h2><div class="players" id="players"></div>
+      <h2 data-i18n="hPlayers"></h2><div class="players" id="players"></div>
       <div class="row" style="margin-top:12px">
-        <button id="undo">Geri al</button><button id="clear-settle">Köyleri temizle</button>
+        <button id="undo" data-i18n="undo"></button><button id="clear-settle" data-i18n="clearSettle"></button>
       </div>
       <p class="hint" id="settle-hint"></p>
       <div class="result" id="result" aria-live="polite"></div>
@@ -126,11 +131,98 @@ svg [tabindex]:focus, svg [tabindex]:focus-visible { outline: none; }
 <script src="hexboard.js"></script>
 <script src="recognize.js"></script>
 <script>
-const TERRAINS = [
-  ["forest", "Orman", "Odun", "#3f7d4a", 4], ["hills", "Tepe", "Tuğla", "#c0623b", 3],
-  ["pasture", "Mera", "Yün", "#9cc65b", 4], ["fields", "Tarla", "Tahıl", "#e2bf4f", 4],
-  ["mountains", "Dağ", "Cevher", "#8a8f98", 3], ["desert", "Çöl", "", "#d9c9a3", 1],
-];
+// ---- dil: varsayılan İngilizce; seçim tarayıcıda hatırlanır ----
+const TEXT = {
+  en: {
+    title: "Who wins?",
+    lead: "Set up the board, mark the four players' starting settlements, and see each player's chance of winning.",
+    upload: "Upload photo", random: "Random map",
+    fitTitle: "Fit the grid to the board",
+    fitHint: "Drag the orange points onto the centres of the four corner tiles: both ends of the top row and both ends of the bottom row. If the board is sideways, rotate first. When the white grid sits on the tiles, press Recognize.",
+    photoAria: "Uploaded photo and grid", rotate: "Rotate 30°", run: "Recognize", cancel: "Cancel",
+    boardAria: "Game board", tabMap: "1 · Map", tabSettle: "2 · Settlements",
+    hTerrain: "Terrain", hNumber: "Number", hPort: "Port", clearMap: "Clear map",
+    hPlayers: "Players", undo: "Undo", clearSettle: "Clear settlements",
+    terrains: { forest: ["Forest", "Wood"], hills: ["Hills", "Brick"], pasture: ["Pasture", "Wool"],
+      fields: ["Fields", "Grain"], mountains: ["Mountains", "Ore"], desert: ["Desert", ""] },
+    empty: "empty",
+    tileAria: (k, name, n) => `Tile ${k}: ${name}${n ? " " + n : ""}`,
+    edgeAria: (k, s) => `Coast edge ${k}, side ${s}`, nodeAria: id => `Corner ${id}`,
+    terrainLabel: (name, res, n) => `${name}${res ? " (" + res + ")" : ""}, ${n} left`,
+    numberLabel: (k, n) => `Number ${k}, ${n} left`,
+    del: "Clear", delNumber: "Clear number", delPort: "Clear port", generic: "Generic",
+    portLabel: (ratio, name) => `${ratio} ${name} port`,
+    hint_terrain: "Pick a terrain, then click tiles.", hint_number: "Pick a number, then click tiles.",
+    hint_port: "Pick a port type, then click the dashed coastal edges.",
+    flaggedHint: n => `Recognized from the photo: check the ${n} tile${n === 1 ? "" : "s"} outlined in orange and fix any mistakes.`,
+    player: i => `Player ${i}`,
+    playerCount: (n, now) => `${n}/2 settlements${now ? " · up next" : ""}`,
+    settleNext: (p, k) => `Click the corner for player ${p}'s ${k === 1 ? "first" : "second"} settlement.`,
+    completeMap: miss => `Finish the map to get a prediction: ${miss}.`,
+    missEmpty: n => `${n} tile${n === 1 ? "" : "s"} empty`, missNumber: n => `${n} tile${n === 1 ? "" : "s"} without a number`,
+    pips: n => `${n} pips`, resources: n => `${n} resource${n === 1 ? "" : "s"}`,
+    match21: "matching 2:1 port", port31: "3:1 port",
+    raw: v => `Raw probability ${v}`, best: "most likely", resultTitle: "Win probability",
+    note: "The four probabilities are scaled to add up to 100% (hover a bar for the raw value). This is an estimate: dice and in-game decisions decide most of the outcome.",
+    modelFail: "Couldn't load the model.", imgFail: "Couldn't open the image.",
+    loadingModel: "Loading the recognition model…",
+    modelLoadFail: "Couldn't load the recognition model (needs an internet connection).",
+    crossed: "The points are crossed or overlapping.", recognizing: "Recognizing…", recFail: "Recognition failed: ",
+  },
+  tr: {
+    title: "Kim kazanır?",
+    lead: "Haritayı kur, dört oyuncunun başlangıç köylerini işaretle, kazanma olasılıklarını gör.",
+    upload: "Görsel yükle", random: "Rastgele harita",
+    fitTitle: "Izgarayı tahtaya oturt",
+    fitHint: "Turuncu noktaları dört köşe karonun ortasına sürükle: üst sıranın iki ucu ve alt sıranın iki ucu. Tahta yan duruyorsa önce döndür. Beyaz ızgara karolara oturunca Tanı'ya bas.",
+    photoAria: "Yüklenen görsel ve ızgara", rotate: "Döndür 30°", run: "Tanı", cancel: "Vazgeç",
+    boardAria: "Oyun tahtası", tabMap: "1 · Harita", tabSettle: "2 · Köyler",
+    hTerrain: "Arazi", hNumber: "Sayı", hPort: "Liman", clearMap: "Haritayı temizle",
+    hPlayers: "Oyuncular", undo: "Geri al", clearSettle: "Köyleri temizle",
+    terrains: { forest: ["Orman", "Odun"], hills: ["Tepe", "Tuğla"], pasture: ["Mera", "Yün"],
+      fields: ["Tarla", "Tahıl"], mountains: ["Dağ", "Cevher"], desert: ["Çöl", ""] },
+    empty: "boş",
+    tileAria: (k, name, n) => `Karo ${k}: ${name}${n ? " " + n : ""}`,
+    edgeAria: (k, s) => `Kıyı kenarı ${k} yön ${s}`, nodeAria: id => `Köşe ${id}`,
+    terrainLabel: (name, res, n) => `${name}${res ? " (" + res + ")" : ""}, kalan ${n}`,
+    numberLabel: (k, n) => `Sayı ${k}, kalan ${n}`,
+    del: "Sil", delNumber: "Sayıyı sil", delPort: "Limanı sil", generic: "Genel",
+    portLabel: (ratio, name) => `${ratio} ${name} limanı`,
+    hint_terrain: "Araziyi seç, karolara tıkla.", hint_number: "Sayıyı seç, karolara tıkla.",
+    hint_port: "Liman türünü seç, kıyıdaki kesikli kenarlara tıkla.",
+    flaggedHint: n => `Görselden tanındı: turuncu çerçeveli ${n} karoyu kontrol et, yanlışsa düzelt.`,
+    player: i => `Oyuncu ${i}`,
+    playerCount: (n, now) => `${n}/2 köy${now ? " · sırada" : ""}`,
+    settleNext: (p, k) => `Oyuncu ${p} için ${k}. köyün köşesine tıkla.`,
+    completeMap: miss => `Tahmin için haritayı tamamla: ${miss}.`,
+    missEmpty: n => `${n} karo boş`, missNumber: n => `${n} karonun sayısı yok`,
+    pips: n => `${n} pip`, resources: n => `${n} kaynak`,
+    match21: "uyumlu 2:1 liman", port31: "3:1 liman",
+    raw: v => `Ham olasılık ${v}`, best: "en olası", resultTitle: "Kazanma olasılığı",
+    note: "Dört olasılık toplamı %100 olacak şekilde ölçeklendi (çubuğun üstüne gelince ham değer görünür). Bu bir tahmindir: zarlar ve oyun içi kararlar sonucun çoğunu belirler.",
+    modelFail: "Model yüklenemedi.", imgFail: "Görsel açılamadı.",
+    loadingModel: "Tanıma modeli yükleniyor…",
+    modelLoadFail: "Tanıma modeli yüklenemedi (internet bağlantısı gerekir).",
+    crossed: "Noktalar çapraz ya da üst üste.", recognizing: "Tanınıyor…", recFail: "Tanıma başarısız: ",
+  },
+};
+let lang = "en";
+try { if (localStorage.getItem("lang") === "tr") lang = "tr"; } catch {}
+const t = (key, ...a) => { const v = TEXT[lang][key]; return typeof v === "function" ? v(...a) : v; };
+// [anahtar, ad, kaynak, renk, adet]; ad ve kaynak setLang'de dile göre doldurulur
+const TERRAINS = [["forest", "", "", "#3f7d4a", 4], ["hills", "", "", "#c0623b", 3], ["pasture", "", "", "#9cc65b", 4],
+  ["fields", "", "", "#e2bf4f", 4], ["mountains", "", "", "#8a8f98", 3], ["desert", "", "", "#d9c9a3", 1]];
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem("lang", l); } catch {}
+  document.documentElement.lang = l;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(e => e.setAttribute("aria-label", t(e.dataset.i18nAria)));
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  for (const tr of TERRAINS) [tr[1], tr[2]] = TEXT[l].terrains[tr[0]];
+  render();
+}
 const T = Object.fromEntries(TERRAINS.map(t => [t[0], t]));
 const NUMBERS = { 2: 1, 3: 2, 4: 2, 5: 2, 6: 2, 8: 2, 9: 2, 10: 2, 11: 2, 12: 1 };
 const PORTS = [["any3", "3:1", "", 4], ["wood", "2:1", "forest", 1], ["brick", "2:1", "hills", 1],
@@ -154,8 +246,8 @@ function adjacent(n) {
   const other = (x, y, not) => nb(x).find(h => hk(h) !== hk(not) && nb(y).some(k => hk(k) === hk(h)));
   return [sortN([a, b, other(a, b, c)]), sortN([a, c, other(a, c, b)]), sortN([b, c, other(b, c, a)])];
 }
-const pct = v => "%" + (v * 100).toFixed(1).replace(".", ",");
-const comma = v => String(+v.toFixed(3)).replace(".", ",");
+const pct = v => (lang === "tr" ? "%" + (v * 100).toFixed(1).replace(".", ",") : (v * 100).toFixed(1) + "%");
+const comma = v => (lang === "tr" ? String(+v.toFixed(3)).replace(".", ",") : String(+v.toFixed(3)));
 
 const HEXES = [];
 for (let q = -3; q <= 3; q++) for (let r = -3; r <= 3; r++) if (ring([q, r]) <= 3) HEXES.push([q, r]);
@@ -190,22 +282,22 @@ function drawBoard() {
   }).join(" ");
   const g = el("g", {}, svg);
   for (const hx of HEXES) {
-    const c = center(hx), land = ring(hx) <= 2, t = st.tiles[hk(hx)];
-    const fill = !land ? "var(--sea)" : t.terrain ? T[t.terrain][3] : "var(--empty)";
+    const c = center(hx), land = ring(hx) <= 2, tile = st.tiles[hk(hx)];
+    const fill = !land ? "var(--sea)" : tile.terrain ? T[tile.terrain][3] : "var(--empty)";
     const poly = el("polygon", { points: corners(c), fill, stroke: land ? "var(--surface)" : "var(--sea-line)", "stroke-width": 3 }, g);
     if (!land) continue;
-    if (!t.terrain) el("text", { x: c[0], y: c[1] + 4, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }, g).textContent = "boş";
-    else el("text", { x: c[0], y: c[1] - 20, "text-anchor": "middle", "font-size": 10, fill: "#1b1b1a", opacity: .75 }, g).textContent = T[t.terrain][1];
-    if (t.number) {
+    if (!tile.terrain) el("text", { x: c[0], y: c[1] + 4, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }, g).textContent = t("empty");
+    else el("text", { x: c[0], y: c[1] - 20, "text-anchor": "middle", "font-size": 10, fill: "#1b1b1a", opacity: .75 }, g).textContent = T[tile.terrain][1];
+    if (tile.number) {
       el("circle", { cx: c[0], cy: c[1] + 3, r: 14, fill: "#fbf7ec", stroke: "rgba(0,0,0,.18)" }, g);
-      const red = t.number === 6 || t.number === 8;
-      el("text", { x: c[0], y: c[1] + 7, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: red ? "#c0392b" : "#1b1b1a" }, g).textContent = t.number;
-      const k = pipsOf(t.number);
+      const red = tile.number === 6 || tile.number === 8;
+      el("text", { x: c[0], y: c[1] + 7, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: red ? "#c0392b" : "#1b1b1a" }, g).textContent = tile.number;
+      const k = pipsOf(tile.number);
       for (let i = 0; i < k; i++) el("circle", { cx: c[0] + (i - (k - 1) / 2) * 3.4, cy: c[1] + 12, r: 1.1, fill: red ? "#c0392b" : "#1b1b1a" }, g);
     }
     if (st.flagged.has(hk(hx))) el("polygon", { points: corners(c), class: "flag" }, g);
     if (st.step === "map" && st.brush[0] !== "port")
-      clickable(poly, `Karo ${hk(hx)}: ${t.terrain ? T[t.terrain][1] : "boş"}${t.number ? " " + t.number : ""}`, () => paintTile(hx));
+      clickable(poly, t("tileAria", hk(hx), tile.terrain ? T[tile.terrain][1] : t("empty"), tile.number), () => paintTile(hx));
   }
   // limanlar
   for (const [k, p] of Object.entries(st.ports)) {
@@ -222,7 +314,7 @@ function drawBoard() {
       const [a2, b2] = [m(a, .28), m(b, .28)];
       el("line", { x1: a2[0], y1: a2[1], x2: b2[0], y2: b2[1], stroke: "var(--accent)", "stroke-width": 3, "stroke-dasharray": "4 4", opacity: .7 }, g);
       const hit = el("line", { x1: a2[0], y1: a2[1], x2: b2[0], y2: b2[1], stroke: "transparent", "stroke-width": 18 }, g);
-      clickable(hit, `Kıyı kenarı ${hk(hx)} yön ${side}`, () => paintPort(hx, side));
+      clickable(hit, t("edgeAria", hk(hx), side), () => paintPort(hx, side));
     });
   }
   // köyler
@@ -232,7 +324,7 @@ function drawBoard() {
       if (taken.has(nid(n))) continue;
       const [x, y] = pos(n);
       el("circle", { cx: x, cy: y, r: 4, fill: "var(--surface)", stroke: "var(--ink-2)", "stroke-width": 1.5 }, g);
-      clickable(el("circle", { cx: x, cy: y, r: 12, fill: "transparent" }, g), `Köşe ${nid(n)}`, () => place(n));
+      clickable(el("circle", { cx: x, cy: y, r: 12, fill: "transparent" }, g), t("nodeAria", nid(n)), () => place(n));
     }
     for (const p of st.placed) {
       const [x, y] = pos(p.node);
@@ -269,21 +361,20 @@ function drawPanel() {
   const left = (want, have) => `<span class="cnt">${want - (have || 0)}</span>`;
   const ter = document.getElementById("terrains"); ter.innerHTML = "";
   for (const [k, name, res, color, want] of TERRAINS)
-    brushButton(ter, "terrain", k, `<span class="sw" style="background:${color}"></span>${name} ${left(want, c.t[k])}`, `${name}${res ? " (" + res + ")" : ""}, kalan ${want - (c.t[k] || 0)}`);
+    brushButton(ter, "terrain", k, `<span class="sw" style="background:${color}"></span>${name} ${left(want, c.t[k])}`, t("terrainLabel", name, res, want - (c.t[k] || 0)));
   const num = document.getElementById("numbers"); num.innerHTML = "";
   for (const [k, want] of Object.entries(NUMBERS))
-    brushButton(num, "number", +k, `<b>${k}</b> ${left(want, c.n[k])}`, `Sayı ${k}, kalan ${want - (c.n[k] || 0)}`);
-  brushButton(num, "number", 0, "Sil", "Sayıyı sil");
+    brushButton(num, "number", +k, `<b>${k}</b> ${left(want, c.n[k])}`, t("numberLabel", k, want - (c.n[k] || 0)));
+  brushButton(num, "number", 0, t("del"), t("delNumber"));
   const por = document.getElementById("ports"); por.innerHTML = "";
   for (const [k, ratio, ter2, want] of PORTS) {
     const sw = ter2 ? `<span class="sw" style="background:${T[ter2][3]}"></span>` : "";
-    const name = ter2 ? T[ter2][2] : "Genel";
-    brushButton(por, "port", k, `${sw}${ratio} ${name} ${left(want, c.p[k])}`, `${ratio} ${name} limanı`);
+    const name = ter2 ? T[ter2][2] : t("generic");
+    brushButton(por, "port", k, `${sw}${ratio} ${name} ${left(want, c.p[k])}`, t("portLabel", ratio, name));
   }
-  brushButton(por, "port", null, "Sil", "Limanı sil");
-  const hints = { terrain: "Araziyi seç, karolara tıkla.", number: "Sayıyı seç, karolara tıkla.", port: "Liman türünü seç, kıyıdaki kesikli kenarlara tıkla." };
+  brushButton(por, "port", null, t("del"), t("delPort"));
   const nf = st.flagged.size;
-  document.getElementById("map-hint").textContent = (nf ? `Görselden tanındı: turuncu çerçeveli ${nf} karoyu kontrol et, yanlışsa düzelt. ` : "") + hints[st.brush[0]];
+  document.getElementById("map-hint").textContent = (nf ? t("flaggedHint", nf) + " " : "") + t("hint_" + st.brush[0]);
 
   const pl = document.getElementById("players"); pl.innerHTML = "";
   const next = st.placed.length < 8 ? Math.floor(st.placed.length / 2) + 1 : 0;
@@ -291,20 +382,20 @@ function drawPanel() {
     const d = document.createElement("div");
     d.className = "player" + (i === next ? " now" : "");
     const n = st.placed.filter(p => p.player === i).length;
-    d.innerHTML = `<span class="dot" style="background:var(--p${i})"></span>Oyuncu ${i}<span class="cnt" style="margin-left:auto">${n}/2 köy${i === next ? " · sırada" : ""}</span>`;
+    d.innerHTML = `<span class="dot" style="background:var(--p${i})"></span>${t("player", i)}<span class="cnt" style="margin-left:auto">${t("playerCount", n, i === next)}</span>`;
     pl.appendChild(d);
   }
   const miss = missing();
   const sh = document.getElementById("settle-hint");
   sh.className = "hint" + (st.error ? " error" : "");
-  sh.textContent = st.error || (next ? `Oyuncu ${next} için ${st.placed.length % 2 + 1}. köyün köşesine tıkla.` : miss ? `Tahmin için haritayı tamamla: ${miss}.` : "");
+  sh.textContent = st.error ? t(st.error) : next ? t("settleNext", next, st.placed.length % 2 + 1) : miss ? t("completeMap", miss) : "";
   drawResult();
 }
 
 function missing() {
   const v = Object.values(st.tiles);
   const empty = v.filter(t => !t.terrain).length, nonum = v.filter(t => t.terrain && t.terrain !== "desert" && !t.number).length;
-  return [empty && `${empty} karo boş`, nonum && `${nonum} karonun sayısı yok`].filter(Boolean).join(", ");
+  return [empty && t("missEmpty", empty), nonum && t("missNumber", nonum)].filter(Boolean).join(", ");
 }
 
 function drawResult() {
@@ -314,16 +405,14 @@ function drawResult() {
   const best = st.result.find(p => p.share === max).player;
   const rows = st.result.map(p => {
     const f = p.features;
-    const extra = [`${f.pips_total} pip`, `${f.n_resources} kaynak`, f.port_2to1_match ? "uyumlu 2:1 liman" : f.port_3to1 ? "3:1 liman" : ""].filter(Boolean).join(" · ");
-    return `<div class="bar-row" title="Ham olasılık ${comma(p.probability)}">
-      <span>Oyuncu ${p.player}</span>
+    const extra = [t("pips", f.pips_total), t("resources", f.n_resources), f.port_2to1_match ? t("match21") : f.port_3to1 ? t("port31") : ""].filter(Boolean).join(" · ");
+    return `<div class="bar-row" title="${t("raw", comma(p.probability))}">
+      <span>${t("player", p.player)}</span>
       <div class="track"><div class="fill" style="width:${(p.share / max) * 100}%;background:var(--p${p.player})"></div></div>
       <span class="val">${pct(p.share)}</span></div>
-      <div class="sub">${extra}${p.player === best ? '<span class="tag">en olası</span>' : ""}</div>`;
+      <div class="sub">${extra}${p.player === best ? `<span class="tag">${t("best")}</span>` : ""}</div>`;
   }).join("");
-  box.innerHTML = `<h2>Kazanma olasılığı</h2>${rows}
-    <p class="note">Dört olasılık toplamı %100 olacak şekilde ölçeklendi (çubuğun üstüne gelince ham değer görünür).
-    Bu bir tahmindir: zarlar ve oyun içi kararlar sonucun çoğunu belirler.</p>`;
+  box.innerHTML = `<h2>${t("resultTitle")}</h2>${rows}<p class="note">${t("note")}</p>`;
 }
 
 function render() { drawBoard(); drawPanel(); }
@@ -361,7 +450,7 @@ async function predict() {
   try {
     MODEL = MODEL || await (await fetch("app_model.json")).json();
     st.result = Hexboard.predict(MODEL, payload());
-  } catch { st.error = "Model yüklenemedi."; }
+  } catch { st.error = "modelFail"; }
   render();
 }
 
@@ -445,7 +534,7 @@ document.getElementById("file").onchange = async ev => {
   ev.target.value = "";
   if (!f) return;
   const bmp = await createImageBitmap(f).catch(() => null);  // tarayıcı EXIF yönünü uygular
-  if (!bmp) { alert("Görsel açılamadı."); return; }
+  if (!bmp) { alert(t("imgFail")); return; }
   const s = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
   const cv = document.createElement("canvas");
   cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
@@ -457,10 +546,10 @@ document.getElementById("file").onchange = async ev => {
   const my = (Math.max(...ys) + Math.min(...ys)) / 2;
   ph.pts = ph.src.map(([x, y]) => [ph.w / 2 + x * k, ph.h / 2 + (y - my) * k]);
   const hint = document.getElementById("photo-hint");
-  hint.textContent = "Tanıma modeli yükleniyor…";
+  hint.textContent = t("loadingModel");
   showPhoto(true); drawPhoto();
-  loadTf().then(() => { if (hint.textContent.startsWith("Tanıma modeli")) hint.textContent = ""; },
-    () => { hint.textContent = "Tanıma modeli yüklenemedi (internet bağlantısı gerekir)."; });
+  loadTf().then(() => { if (hint.textContent === t("loadingModel")) hint.textContent = ""; },
+    () => { hint.textContent = t("modelLoadFail"); });
 };
 document.getElementById("photo-rotate").onclick = () => {
   const c = [0, 1].map(i => ph.pts.reduce((a, p) => a + p[i], 0) / 4), a = Math.PI / 6;
@@ -470,8 +559,8 @@ document.getElementById("photo-rotate").onclick = () => {
 document.getElementById("photo-cancel").onclick = () => showPhoto(false);
 document.getElementById("photo-run").onclick = async () => {
   const hint = document.getElementById("photo-hint"), btn = document.getElementById("photo-run");
-  if (!Recognize.homography(ph.src, ph.pts)) { hint.textContent = "Noktalar çapraz ya da üst üste."; return; }
-  hint.textContent = "Tanınıyor…"; btn.disabled = true;
+  if (!Recognize.homography(ph.src, ph.pts)) { hint.textContent = t("crossed"); return; }
+  hint.textContent = t("recognizing"); btn.disabled = true;
   try {
     await loadTf();
     const body = await Recognize.recognizeImage(ph.data, ph.pts, "models/");
@@ -480,10 +569,11 @@ document.getElementById("photo-run").onclick = async () => {
     st.flagged = new Set(body.flagged);
     st.placed = []; st.step = "map"; st.brush = ["terrain", "forest"];
     hint.textContent = ""; showPhoto(false); changed();
-  } catch (e) { hint.textContent = "Tanıma başarısız: " + (e.message || e); }
+  } catch (e) { hint.textContent = t("recFail") + (e.message || e); }
   finally { btn.disabled = false; }
 };
-render();
+document.querySelectorAll(".lang button").forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
+setLang(lang);
 </script>
 </body>
 </html>
