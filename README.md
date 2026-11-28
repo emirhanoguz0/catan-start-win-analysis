@@ -4,8 +4,16 @@
 
 **Try it:** https://emirhanoguz0.github.io/catan-start-win-analysis/
 
-Build the base-game map (by hand, from a photo of the board, or randomly), mark the four players'
-starting settlements, and get each player's win probability. Everything runs in the browser.
+Everything runs in the browser; the site opens in English and has an **EN | TR** switch at the top right.
+
+1. **Map:** build the base-game board with the Terrain, Number and Port brushes, press **Random map**
+   (official counts, 6 and 8 never adjacent), or **Upload photo** of a real board: drag the four orange
+   points onto the corner tiles until the grid fits, then **Recognize**. Tiles the model is unsure of
+   are outlined in orange; check and fix them.
+2. **Settlements:** click the eight starting settlements in seat order (player 1, 1, 2, 2, …).
+   **Undo** removes the last one.
+3. **Win probability:** each player's chance of winning appears as soon as the eighth settlement is
+   placed, scaled so the four add up to 100%.
 
 ## How it works
 
@@ -19,10 +27,10 @@ starting settlements, and get each player's win probability. Everything runs in 
   wins 45% of games (random guess 25%).
 - **Findings:** resource diversity matters far more than total pips; board context adds little; the
   first seat wins slightly more often (27% vs ~24%).
-- **Photo:** drag four points onto the corner tiles; each tile is cropped with a perspective transform,
-  read by the tile and number-token classifiers of [Hexpert](https://github.com/emirhanoguz0/Hexpert)
-  (TFLite in the browser), and the 18 numbers are assigned with the Hungarian method. Tiles the model is
-  unsure of are outlined for a manual check. The photo never leaves the browser.
+- **Photo:** the four points define a perspective transform; each tile is cropped flat and read by the
+  tile and number-token classifiers of [Hexpert](https://github.com/emirhanoguz0/Hexpert) (TFLite in the
+  browser, loaded only when a photo is opened), each token is read in four rotations, and the 18 numbers
+  are assigned with the Hungarian method. The photo never leaves the browser. Ports are added by hand.
 
 ## Repository
 
