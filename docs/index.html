@@ -123,6 +123,8 @@ svg [tabindex]:focus, svg [tabindex]:focus-visible { outline: none; }
     </section>
   </div>
 </main>
+<script src="hexboard.js"></script>
+<script src="recognize.js"></script>
 <script>
 const TERRAINS = [
   ["forest", "Orman", "Odun", "#3f7d4a", 4], ["hills", "Tepe", "Tuğla", "#c0623b", 3],
@@ -353,14 +355,13 @@ function payload() {
     placed: st.placed,
   };
 }
+let MODEL = null;  // kazanma modeli (gradyan artırma ağaçları), hexboard.js tarayıcıda yürütür
 async function predict() {
   if (missing()) { render(); return; }
   try {
-    const res = await fetch("/api/tahmin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) });
-    const body = await res.json();
-    if (!res.ok) { st.error = typeof body.detail === "string" ? body.detail : "İstek reddedildi."; st.result = null; }
-    else st.result = body.players;
-  } catch { st.error = "Sunucuya ulaşılamadı."; }
+    MODEL = MODEL || await (await fetch("app_model.json")).json();
+    st.result = Hexboard.predict(MODEL, payload());
+  } catch { st.error = "Model yüklenemedi."; }
   render();
 }
 
@@ -369,41 +370,41 @@ document.getElementById("tab-settle").onclick = () => { st.step = "settle"; rend
 document.getElementById("clear-map").onclick = () => { fresh(); changed(); };
 document.getElementById("undo").onclick = () => { st.placed.pop(); changed(); };
 document.getElementById("clear-settle").onclick = () => { st.placed = []; changed(); };
-document.getElementById("example").onclick = async () => {
-  const g = await (await fetch("/api/ornek")).json();
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+document.getElementById("example").onclick = () => {  // temel oyun kuralıyla rastgele: 6 ile 8 yan yana gelmez
   fresh();
-  for (const t of g.tiles) if (t.terrain !== "sea") st.tiles[hk([t.q, t.r])] = { terrain: t.terrain, number: t.number };
-  for (const p of g.ports) st.ports[hk([p.q, p.r])] = { side: p.side, kind: p.kind };
-  st.placed = [];  // yalnız harita; köyleri kullanıcı işaretler
+  const terr = shuffle(TERRAINS.flatMap(t => Array(t[4]).fill(t[0])));
+  const producing = LAND.filter((_, i) => terr[i] !== "desert");
+  let nums;
+  do {
+    nums = shuffle(Object.entries(NUMBERS).flatMap(([n, k]) => Array(k).fill(+n)));
+    var red = new Set(producing.filter((_, i) => nums[i] === 6 || nums[i] === 8).map(hk));
+  } while ([...red].some(k => nb(k.split(",").map(Number)).some(m => red.has(hk(m)))));
+  LAND.forEach((h, i) => { st.tiles[hk(h)] = { terrain: terr[i], number: null }; });
+  producing.forEach((h, i) => { st.tiles[hk(h)].number = nums[i]; });
+  // kıyı halkasında sırayla her ikinci deniz karosuna bir liman
+  const sea = HEXES.filter(h => ring(h) === 3).sort((a, b) => Math.atan2(...center(a)) - Math.atan2(...center(b)));
+  const kinds = shuffle(PORTS.flatMap(p => Array(p[3]).fill(p[0])));
+  kinds.forEach((kind, i) => { const h = sea[2 * i]; st.ports[hk(h)] = { side: nb(h).findIndex(n => ring(n) <= 2), kind }; });
   st.step = "settle"; changed();
 };
-// ---- görselden harita: 4 köşe karo işaretlenir, Hexpert'in modelleriyle tanınır ----
-const ph = { img: null, w: 0, h: 0, pts: [], src: [], drag: null };
-const unit = h => [SQ3 * (h[0] + h[1] / 2), 1.5 * h[1]];
-function solveH(src, dst) {  // şablon -> görsel perspektif dönüşümü (8 bilinmeyen, Gauss eleme)
-  const m = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, y] = src[i], [u, v] = dst[i];
-    m.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]);
-  }
-  for (let c = 0; c < 8; c++) {
-    let p = c;
-    for (let r = c + 1; r < 8; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r;
-    if (Math.abs(m[p][c]) < 1e-9) return null;
-    [m[p], m[c]] = [m[c], m[p]];
-    for (let r = 0; r < 8; r++) if (r !== c) { const f = m[r][c] / m[c][c]; for (let k = c; k <= 8; k++) m[r][k] -= f * m[c][k]; }
-  }
-  const h = m.map((row, i) => row[8] / row[i]);
-  return ([x, y]) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
-}
+// ---- görselden harita: 4 köşe karo işaretlenir, Hexpert'in modelleriyle tarayıcıda tanınır (recognize.js) ----
+const ph = { img: null, data: null, w: 0, h: 0, pts: [], src: Recognize.anchors().map(Recognize.center), drag: null };
+const TF = ["https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.22.0/dist/tf-core.min.js",
+  "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-cpu@4.22.0/dist/tf-backend-cpu.min.js",
+  "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-tflite@0.0.1-alpha.10/dist/tf-tflite.min.js"];
+let tfReady = null;  // TensorFlow betikleri yalnız görsel yüklenince indirilir
+const loadTf = () => tfReady = tfReady || TF.reduce((p, src) => p.then(() => new Promise((ok, fail) => {
+  const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+})), Promise.resolve()).then(() => Recognize.load("models/")).catch(e => { tfReady = null; throw e; });
 function drawPhoto() {
   const svg = document.getElementById("photo-svg");
   svg.innerHTML = "";
   svg.setAttribute("viewBox", `0 0 ${ph.w} ${ph.h}`);
   el("image", { href: ph.img, x: 0, y: 0, width: ph.w, height: ph.h }, svg);
-  const H = solveH(ph.src, ph.pts), lw = Math.max(ph.w, ph.h) / 400;
+  const H = Recognize.homography(ph.src, ph.pts), lw = Math.max(ph.w, ph.h) / 400;
   if (H) for (const hx of LAND) {
-    const c = unit(hx);
+    const c = Recognize.center(hx);
     const pts = [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 180 * (60 * i - 30); return H([c[0] + Math.cos(a), c[1] + Math.sin(a)]).join(","); }).join(" ");
     el("polygon", { points: pts, fill: "none", stroke: "#000", "stroke-opacity": .5, "stroke-width": lw * 2.4 }, svg);
     el("polygon", { points: pts, fill: "none", stroke: "#fff", "stroke-width": lw }, svg);
@@ -448,16 +449,18 @@ document.getElementById("file").onchange = async ev => {
   const s = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
   const cv = document.createElement("canvas");
   cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
-  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-  Object.assign(ph, { img: cv.toDataURL("image/jpeg", 0.92), w: cv.width, h: cv.height });
-  const info = await (await fetch("/api/tani")).json();
-  ph.src = info.anchors.map(unit);
+  const g = cv.getContext("2d");
+  g.drawImage(bmp, 0, 0, cv.width, cv.height);
+  Object.assign(ph, { img: cv.toDataURL("image/jpeg", 0.9), data: g.getImageData(0, 0, cv.width, cv.height), w: cv.width, h: cv.height });
   const xs = ph.src.map(p => p[0]), ys = ph.src.map(p => p[1]);
   const k = 0.7 * Math.min(ph.w / (Math.max(...xs) - Math.min(...xs)), ph.h / (Math.max(...ys) - Math.min(...ys)));
   const my = (Math.max(...ys) + Math.min(...ys)) / 2;
   ph.pts = ph.src.map(([x, y]) => [ph.w / 2 + x * k, ph.h / 2 + (y - my) * k]);
-  document.getElementById("photo-hint").textContent = info.error || (info.ready ? "" : "Tanıma modeli yükleniyor…");
+  const hint = document.getElementById("photo-hint");
+  hint.textContent = "Tanıma modeli yükleniyor…";
   showPhoto(true); drawPhoto();
+  loadTf().then(() => { if (hint.textContent.startsWith("Tanıma modeli")) hint.textContent = ""; },
+    () => { hint.textContent = "Tanıma modeli yüklenemedi (internet bağlantısı gerekir)."; });
 };
 document.getElementById("photo-rotate").onclick = () => {
   const c = [0, 1].map(i => ph.pts.reduce((a, p) => a + p[i], 0) / 4), a = Math.PI / 6;
@@ -467,19 +470,17 @@ document.getElementById("photo-rotate").onclick = () => {
 document.getElementById("photo-cancel").onclick = () => showPhoto(false);
 document.getElementById("photo-run").onclick = async () => {
   const hint = document.getElementById("photo-hint"), btn = document.getElementById("photo-run");
-  if (!solveH(ph.src, ph.pts)) { hint.textContent = "Noktalar çapraz ya da üst üste."; return; }
+  if (!Recognize.homography(ph.src, ph.pts)) { hint.textContent = "Noktalar çapraz ya da üst üste."; return; }
   hint.textContent = "Tanınıyor…"; btn.disabled = true;
   try {
-    const res = await fetch("/api/tani", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: ph.img.split(",")[1], anchors: ph.pts }) });
-    const body = await res.json();
-    if (!res.ok) { hint.textContent = typeof body.detail === "string" ? body.detail : "Tanıma başarısız."; return; }
+    await loadTf();
+    const body = await Recognize.recognizeImage(ph.data, ph.pts, "models/");
     fresh();
     for (const t of body.tiles) st.tiles[hk([t.q, t.r])] = { terrain: t.terrain, number: t.number };
-    st.flagged = new Set(body.flagged.map(hk));
+    st.flagged = new Set(body.flagged);
     st.placed = []; st.step = "map"; st.brush = ["terrain", "forest"];
     hint.textContent = ""; showPhoto(false); changed();
-  } catch { hint.textContent = "Sunucuya ulaşılamadı."; }
+  } catch (e) { hint.textContent = "Tanıma başarısız: " + (e.message || e); }
   finally { btn.disabled = false; }
 };
 render();

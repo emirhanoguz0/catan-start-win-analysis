@@ -15,8 +15,10 @@ from parse_lumin import load_lumin, load_lumin_full  # noqa: E402
 from schema import COLUMNS, SETTLEMENT_COLS  # noqa: E402
 
 LUMIN = os.path.join(ROOT, "data", "raw", "lumin", "catanstats.csv")
+needs_lumin = unittest.skipUnless(os.path.exists(LUMIN), "Kaggle Lumin verisi yok (data/raw/lumin, bkz. README)")
 
 
+@needs_lumin
 class TestLumin(unittest.TestCase):
     def test_shape_and_types(self):
         df = load_lumin(LUMIN)
@@ -41,6 +43,7 @@ class TestLumin(unittest.TestCase):
         self.assertEqual(full["production"].iloc[0], 38)
 
 
+@needs_lumin
 class TestFeatures(unittest.TestCase):
     def test_game1_player1(self):
         f = player_features(load_lumin(LUMIN).iloc[0])
@@ -63,6 +66,7 @@ class TestFeatures(unittest.TestCase):
         self.assertAlmostEqual(out.groupby("game_id")["pips_vs_others"].sum().abs().max(), 0, delta=1e-9)
 
 
+@needs_lumin
 class TestSimulation(unittest.TestCase):
     def test_three_games(self):
         import simulate

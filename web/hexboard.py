@@ -1,7 +1,7 @@
 """Web uygulaması için kazanma tahmini: Hexpert harita JSON'u -> 31 girdi -> olasılık.
 
 Hexpert `lib/core/win_features.dart` ve `win_model.dart`'ın birebir Python eşi (o da `features.py` +
-`board_context.py` ile birebir). Eşitlik testi: tests/test_web.py (models/parity_games.json, 200 oyun).
+`board_context.py` ile birebir). Eşitlik testi: tests/test_web.py (tests/fixtures/parity_games.json, 200 oyun).
 Catanatron ve sklearn gerekmez; yalnız standart kütüphane.
 
 Harita JSON'u: {"tiles": [{"q","r","terrain","number"}], "ports": [{"q","r","side","kind"}],
@@ -19,7 +19,7 @@ TERRAIN_CODE = {"forest": "L", "hills": "C", "fields": "W", "mountains": "O", "p
 CATAN_NAME = {"L": "WOOD", "C": "BRICK", "W": "WHEAT", "O": "ORE", "S": "SHEEP"}
 PORT_CODE = {"wood": "L", "brick": "C", "grain": "W", "ore": "O", "wool": "S", "any3": None}
 TERRAINS = set(TERRAIN_CODE) | {"desert", "sea"}
-MODEL_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "app_model.json")
+MODEL_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "app_model.json")
 
 
 class BoardError(ValueError):

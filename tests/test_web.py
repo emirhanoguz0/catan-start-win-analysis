@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from web import hexboard as hb  # noqa: E402
 from web.app import app  # noqa: E402
 
-with open(os.path.join(ROOT, "models", "parity_games.json"), encoding="utf-8") as fh:
+with open(os.path.join(ROOT, "tests", "fixtures", "parity_games.json"), encoding="utf-8") as fh:
     GAMES = json.load(fh)
 
 
@@ -31,7 +31,8 @@ class WebTest(unittest.TestCase):
     def test_api(self):
         client = TestClient(app)
         self.assertEqual(client.get("/").status_code, 200)
-        g = client.get("/api/ornek").json()
+        self.assertEqual(client.get("/app_model.json").status_code, 200)
+        g = {k: GAMES[0][k] for k in ("tiles", "ports", "placed")}
         res = client.post("/api/tahmin", json=g)
         self.assertEqual(res.status_code, 200)
         self.assertEqual([p["player"] for p in res.json()["players"]], [1, 2, 3, 4])

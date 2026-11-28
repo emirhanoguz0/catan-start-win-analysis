@@ -7,3 +7,11 @@ models/
 data/processed/
 # küçük deneme çıktıları (geçerli sonuç değil)
 *_quick.*
+# GitHub'da yalnız proje: site (docs), kod (src, web), testler, README.
+# Veri, rapor, grafik, sunum ve yerel başlatıcılar yerelde kalır.
+data/
+figures/
+reports/
+*.bat
+LICENSE
+src/sunum_grafikleri.py

@@ -1,0 +1,15 @@
+# Python 3.11
+pandas==3.1.1
+numpy==2.4.6
+scikit-learn==1.9.1
+scipy==1.17.1
+matplotlib==3.11.2
+seaborn==0.13.2
+networkx==3.6.1
+joblib==1.6.0
+# Web app (web/)
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.28.1  # tests only
+# Simulation only (GPL-3.0): https://github.com/bcollazo/catanatron, version 3.3.0
+# install from a local clone of that repository: pip install -e path/to/catanatron

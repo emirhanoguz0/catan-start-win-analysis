@@ -6,7 +6,7 @@ python export_app_model.py      (src/ içinden; önce board_context.py)
 - Ön işleme yok: HistGradientBoosting eksik değeri kendisi yönetir (insan satırlarında harita sütunları boş),
   böylece telefonda (Dart) yalnız ağaç gezmek yeter.
 - Hiperparametre: `--baglam` aramasındaki en iyi gradyan artırma ayarları.
-Çıktılar: models/app_model.joblib, models/app_model.json, models/parity_games.json, reports/03_uygulama_modeli.md
+Çıktılar: models/app_model.joblib, docs/app_model.json, tests/fixtures/parity_games.json, reports/03_uygulama_modeli.md
 """
 
 import json
@@ -24,8 +24,8 @@ import preprocess as pp
 import train_models as tm
 
 FEATURES = [f for f in pp.FULL_NUM + pp.CONTEXT_NUM] + ["seat"]
-OUT_JSON = os.path.join(tm.MODELS, "app_model.json")
-PARITY = os.path.join(tm.MODELS, "parity_games.json")
+OUT_JSON = os.path.join(pp.ROOT, "docs", "app_model.json")  # web sitesi (GitHub Pages) ve Hexpert bunu kullanır
+PARITY = os.path.join(pp.ROOT, "tests", "fixtures", "parity_games.json")
 REPORT = os.path.join(pp.ROOT, "reports", "03_uygulama_modeli.md")
 HEXPERT_VALIDATION = os.path.join(pp.ROOT, "..", "Hexpert", "validation")
 
@@ -125,7 +125,7 @@ def main():
              tm.table_md(res), "",
              f"İnsan test alt kümesinde ROC-AUC %95 güven aralığı (oyun bazında bootstrap): [{lo:.2f}, {hi:.2f}] — "
              f"{len(gids)} oyun; sonuç yalnız yön gösterir.", "",
-             f"Telefona giden dosya: `models/app_model.json` ({os.path.getsize(OUT_JSON) / 1024:.0f} KB). "
+             f"Telefona ve web sitesine giden dosya: `docs/app_model.json` ({os.path.getsize(OUT_JSON) / 1024:.0f} KB). "
              f"JSON gezgini ile sklearn arasındaki en büyük fark: {diff:.1e}.", ""]
     with open(REPORT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
